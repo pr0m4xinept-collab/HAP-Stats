@@ -102,7 +102,7 @@ def delta(hist,field):
 
 def fig_base(s,title,subtitle, demo=False, height=5):
     f=plt.figure(figsize=(8.4,height),dpi=120,facecolor=BG)
-    f.text(.045,.955,s['name'].upper(),fontsize=18,weight='bold',color=INK,va='top')
+    f.text(.045,.955,s.get('chart_name',s['name']).upper(),fontsize=18,weight='bold',color=INK,va='top')
     f.text(.955,.95,('DEMONSTRAÇÃO' if demo else s['world'].upper()),ha='right',va='top',color=RED,weight='bold',fontsize=10)
     f.text(.045,.875,title,fontsize=13,weight='bold',color=RED,va='top')
     f.text(.045,.82,subtitle,fontsize=9,color=MUTED,va='top')
@@ -114,7 +114,7 @@ def save(f,out,name):
     f.savefig(out/name,dpi=120,facecolor=f.get_facecolor()); plt.close(f)
 
 def summary(hist,out,demo):
-    s=hist[-1]; f=fig_base(s,'Esquadrão de Elite | Painel da tribo','Classificação, território e desempenho militar',demo,3.65)
+    s=hist[-1]; f=fig_base(s,s.get('division_label','Esquadrão de Elite')+' | Painel da tribo','Classificação, território e desempenho militar',demo,3.65)
     metrics=[('Pontos', 'points'),('Classificação','rank'),('Aldeias','villages'),('Membros','members'),('Ataque · ODA','oda'),('Defesa · ODD','odd'),('Total · OD','od'),('Pontos de todos','all_points')]
     for i,(label,key) in enumerate(metrics):
         x=.045+(i%4)*.231;y=.43-(i//4)*.30
@@ -252,7 +252,7 @@ def announcement_panels(hist,out,demo=False):
     a.plot([32,68],[70,34],color='#ddc692',lw=3);a.plot([68,32],[70,34],color='#ddc692',lw=3)
     a.text(50,51,'HAP',ha='center',va='center',color='#fff1c7',fontsize=13,weight='bold',bbox=dict(facecolor='#762722',edgecolor='none',pad=1))
     f.text(.62,.72,'HUNTERS ANTI PEST',ha='center',weight='bold',fontsize=17,color='#762722')
-    f.text(.62,.46,'ESQUADRÃO DE ELITE',ha='center',weight='bold',fontsize=12,color=INK)
+    f.text(.62,.46,s.get('division_label','ESQUADRÃO DE ELITE').upper(),ha='center',weight='bold',fontsize=12,color=INK)
     f.text(.62,.22,'LEALDADE  ·  ESTRATÉGIA  ·  UNIÃO  ·  CONQUISTA',ha='center',fontsize=7.5,color=MUTED)
     save(f,out,'hap-brasao.png')
     # Two-by-two economic dashboard with readable axes and compact spacing.
@@ -330,8 +330,8 @@ def announcement_panel(hist, out, demo=False):
         a.plot([p[0],q[0]],[p[1],q[1]],color='#ddc692',lw=3,solid_capstyle='round')
     a.add_patch(FancyBboxPatch((280,99),60,29,boxstyle='round,pad=1,rounding_size=4',facecolor='#392a25',edgecolor='#c3a163',lw=1))
     text(310,113,'HAP',13,'#fff1c7',True)
-    text(310,228,s['name'].upper(),17,red,True)
-    text(310,251,'ESQUADRÃO DE ELITE',11,dark,True)
+    text(310,228,s.get('family_name',s['name']).upper(),17,red,True)
+    text(310,251,s.get('division_label','ESQUADRÃO DE ELITE').upper(),11,dark,True)
     text(310,274,'Lealdade  •  Estratégia  •  União  •  Conquista',8,MUTED)
     line(295)
     text(310,318,'A NOSSA MISSÃO',11,red,True)
@@ -397,8 +397,8 @@ def announcement_panel(hist, out, demo=False):
     line(1276)
     for y,t in [(1300,'JUNTOS EVOLUÍMOS.'),(1321,'JUNTOS LUTAMOS.'),(1342,'JUNTOS CONQUISTAMOS.')]:
         text(310,y,t,10.5,red,True)
-    text(310,1370,'LÍDER & FUNDADOR',9,dark,True)
-    text(310,1390,'pr0m4xine111',9,INK,True)
+    text(310,1370,s.get('leader_label','LÍDER & FUNDADOR'),9,dark,True)
+    text(310,1390,s.get('leader','pr0m4xine111'),9,INK,True)
     text(310,1412,'HAP STATS • Mundo '+s['world'][2:],7.8,MUTED)
     text(310,1431,'Consulta: '+local(s['time']).strftime('%d/%m/%Y %H:%M %Z'),7.8,MUTED)
     save(f,out,'painel.png')
