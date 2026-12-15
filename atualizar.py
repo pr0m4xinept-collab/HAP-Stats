@@ -204,7 +204,7 @@ def compact_charts(hist, out, demo=False):
             a.tick_params(labelsize=7,colors=MUTED,length=2,pad=2)
             a.grid(axis='y',color='#ddd0b3',alpha=.8)
             if key=='rank': a.invert_yaxis()
-        f.text(.04,.065,'DEMONSTRAÇÃO' if demo else 'PT119 | '+str(len(data))+' observações',color=MUTED,fontsize=7.5)
+        f.text(.04,.065,'DEMONSTRAÇÃO' if demo else s['world'].upper()+' | '+str(len(data))+' observações',color=MUTED,fontsize=7.5)
         f.text(.96,.065,'Consulta: '+local(s['time']).strftime('%d/%m %H:%M %Z'),ha='right',color=MUTED,fontsize=7.5)
         save(f,out,'grafico-'+key+'.png')
 
@@ -218,7 +218,7 @@ def announcement_panels(hist,out,demo=False):
     stamp=local(s['time']).strftime('%d/%m/%Y %H:%M %Z')
     bg='#f3e5c6'; border='#cbb58b'
     def footer(f):
-        f.text(.035,.035,'DEMONSTRAÇÃO' if demo else 'PT119 · '+str(len(data))+' consultas',fontsize=7,color=MUTED)
+        f.text(.035,.035,'DEMONSTRAÇÃO' if demo else s['world'].upper()+' · '+str(len(data))+' consultas',fontsize=7,color=MUTED)
         f.text(.965,.035,'Consulta: '+stamp,ha='right',fontsize=7,color=MUTED)
     def panel(f,rect):
         a=f.add_axes(rect,facecolor=PANEL);a.set_xticks([]);a.set_yticks([])
@@ -241,9 +241,17 @@ def announcement_panels(hist,out,demo=False):
         if key=='rank': a.invert_yaxis()
     def change(key):
         d=delta(hist,key)
+        period='24h'
+        if d is None and s['world']=='ptc1' and s.get(key) is not None:
+            earlier=[z for z in hist[:-1] if z.get(key) is not None and now-timedelta(hours=24)<datetime.fromisoformat(z['time'])<now]
+            if earlier:
+                first=earlier[0]
+                d=s[key]-first[key]
+                minutes=int((now-datetime.fromisoformat(first['time'])).total_seconds()//60)
+                period=f'{minutes//60}h{minutes%60:02d} (parcial)'
         if d is None: return '24h: sem histórico',MUTED
-        if key=='rank': return ('24h: '+str(abs(d))+' posições '+('ganhas' if d<0 else 'perdidas')) if d else '24h: sem alteração', GREEN if d<0 else RED if d>0 else MUTED
-        return '24h: '+('+' if d>0 else '')+fmt(d), GREEN if d>0 else RED if d<0 else MUTED
+        if key=='rank': return (period+': '+str(abs(d))+' posições '+('ganhas' if d<0 else 'perdidas')) if d else period+': sem alteração', GREEN if d<0 else RED if d>0 else MUTED
+        return period+': '+('+' if d>0 else '')+fmt(d), GREEN if d>0 else RED if d<0 else MUTED
     # Original vector heraldic motif, independent of third-party images.
     f=plt.figure(figsize=(6.2,1.55),dpi=120,facecolor=bg)
     a=f.add_axes([.035,.08,.22,.84]);a.set_xlim(0,100);a.set_ylim(0,100);a.set_aspect('equal');a.axis('off')

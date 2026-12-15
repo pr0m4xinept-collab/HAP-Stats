@@ -2,11 +2,12 @@ name: Atualizar estatísticas HAP
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '11,41 * * * *'
   push:
     branches: [main]
     paths:
       - 'atualizar_classic.py'
+      - 'atualizar.py'
       - '.github/workflows/atualizar.yml'
 permissions:
   contents: write
@@ -29,8 +30,28 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Verificar se nova recolha é necessária
+        id: due
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          from pathlib import Path
+          from datetime import datetime, timezone, timedelta
+          p = Path('data/history-classic.json')
+          due = True
+          if os.environ['EVENT'] == 'schedule' and p.exists():
+              h = json.loads(p.read_text(encoding='utf-8'))
+              if h:
+                  age = datetime.now(timezone.utc)-datetime.fromisoformat(h[-1]['time'])
+                  due = age >= timedelta(minutes=50) or age < timedelta(0)
+          print('run='+str(due).lower())
+          PY
       - run: pip install -r requirements.txt
+        if: steps.due.outputs.run == 'true'
       - name: Preservar arquivo histórico PT119
+        if: steps.due.outputs.run == 'true'
         run: |
           python - <<'PY'
           from atualizar import *
@@ -45,8 +66,10 @@ jobs:
           p.write_text(page, encoding='utf-8')
           PY
       - name: Atualizar estatísticas HAP Classic
+        if: steps.due.outputs.run == 'true'
         run: python atualizar_classic.py
       - name: Guardar apenas histórico Classic
+        if: steps.due.outputs.run == 'true'
         run: |
           git config user.name 'hap-stats[bot]'
           git config user.email 'hap-stats[bot]@users.noreply.github.com'
@@ -56,8 +79,11 @@ jobs:
             git push
           fi
       - uses: actions/configure-pages@v5
+        if: steps.due.outputs.run == 'true'
       - uses: actions/upload-pages-artifact@v3
+        if: steps.due.outputs.run == 'true'
         with:
           path: public
       - uses: actions/deploy-pages@v4
+        if: steps.due.outputs.run == 'true'
         id: deploy
